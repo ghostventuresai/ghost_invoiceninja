@@ -141,7 +141,7 @@ class Hosted implements MethodInterface, LivewireMethodInterface
                     'price' => $amountCents,
                 ],
             ],
-            'currency' => $client->currency->code,
+            'currency' => $client->currency()->code,
         ];
 
         $payload = array_filter([
@@ -255,7 +255,7 @@ class Hosted implements MethodInterface, LivewireMethodInterface
                         'price' => $amountCents,
                     ],
                 ],
-                'currency' => $client->currency->code,
+                'currency' => $client->currency()->code,
             ],
             'reference' => $payment_hash->hash,
             'success_callback' => $this->driver->genericWebhookUrl(),
