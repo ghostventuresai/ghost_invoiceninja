@@ -406,7 +406,7 @@ class Hosted implements MethodInterface, LivewireMethodInterface
     {
         $this->createPaymentFromCallback($purchase);
 
-        $purchaseId = $purchase['id'] ?? $purchase['purchase_id'] ?? '';
+        $purchaseId = $purchase['id'] ?? '';
 
         return redirect()->route('client.payments.show', ['payment' => $this->driver->encodePrimaryKey($this->driver->payment_hash->payment_id)]);
     }
@@ -421,7 +421,7 @@ class Hosted implements MethodInterface, LivewireMethodInterface
     {
         $amount = isset($purchase['purchase']['total']) ? (float) $purchase['purchase']['total'] / 100
             : array_sum(array_column($this->driver->payment_hash->invoices(), 'amount')) + $this->driver->payment_hash->fee_total;
-        $purchaseId = $purchase['id'] ?? $purchase['purchase_id'] ?? '';
+        $purchaseId = $purchase['id'] ?? '';
 
         $data = [
             'gateway_type_id' => GatewayType::HOSTED_PAGE,

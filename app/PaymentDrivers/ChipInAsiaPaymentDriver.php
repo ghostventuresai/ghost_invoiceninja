@@ -267,7 +267,7 @@ class ChipInAsiaPaymentDriver extends BaseDriver
 
         $this->setPaymentHash($payment_hash);
 
-        $purchaseId = $purchase['id'] ?? $purchase['purchase_id'] ?? '';
+        $purchaseId = $purchase['id'] ?? '';
         if ($purchaseId) {
             $existingPayment = Payment::where('transaction_reference', (string) $purchaseId)
                 ->where('client_id', $this->client->id)

@@ -21,7 +21,7 @@ return new class extends Migration {
             $gateway->provider = 'ChipInAsia';
             $gateway->is_offsite = true;
             $gateway->fields = \json_encode($fields);
-            $gateway->visible = false;
+            $gateway->visible = true;
             $gateway->sort_order = 30;
             $gateway->site_url = 'https://notes.chip-in.asia/s/faq/p/Qwsatm6PeN';
             $gateway->default_gateway_type_id = 14;
