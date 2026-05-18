@@ -135,6 +135,33 @@ class Hosted implements MethodInterface, LivewireMethodInterface
         // CHIP only supports MYR
         $amountCents = (int) round($amountWithFee * 100);
 
+        // Reuse existing purchase if it is still valid (not expired/pending_execute and created < 10 min ago).
+        $existingPurchaseId = $this->driver->payment_hash->data->chip_purchase_id ?? null;
+        if ($existingPurchaseId) {
+            $existing = $this->getPurchase($existingPurchaseId);
+            if ($existing) {
+                $status = $existing['status'] ?? '';
+                $createdOn = $existing['created_on'] ?? 0;
+                $tenMinutesAgo = now()->subMinutes(10)->timestamp;
+                if ($status === 'expired') {
+                    $isReusable = false;
+                } elseif ($status === 'pending_execute') {
+                    $isReusable = $createdOn >= $tenMinutesAgo;
+                } else {
+                    $isReusable = true;
+                }
+
+                if ($isReusable) {
+                    $checkoutUrl = $existing['checkout_url'] ?? null;
+                    if ($checkoutUrl) {
+                        $data['redirect_url'] = $checkoutUrl;
+                        $data['gateway'] = $this->driver;
+                        return $data;
+                    }
+                }
+            }
+        }
+
         $purchasePayload = [
             'products' => [
                 [
