@@ -25,6 +25,7 @@ use App\PaymentDrivers\ChipInAsiaPaymentDriver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\View\View;
 
@@ -423,32 +424,43 @@ class Hosted implements MethodInterface, LivewireMethodInterface
             : array_sum(array_column($this->driver->payment_hash->invoices(), 'amount')) + $this->driver->payment_hash->fee_total;
         $purchaseId = $purchase['id'] ?? '';
 
-        $data = [
-            'gateway_type_id' => GatewayType::HOSTED_PAGE,
-            'amount' => $amount,
-            'payment_type' => PaymentType::HOSTED_PAGE,
-            'transaction_reference' => (string) $purchaseId,
-            'idempotency_key' => substr((string) $purchaseId . '_' . $this->driver->payment_hash->hash, 0, 64),
-        ];
+        return DB::transaction(function () use ($purchase, $amount, $purchaseId) {
+            $existingPayment = Payment::where('transaction_reference', (string) $purchaseId)
+                ->where('client_id', $this->driver->client->id)
+                ->lockForUpdate()
+                ->first();
 
-        $payment = $this->driver->createPayment($data, Payment::STATUS_COMPLETED);
+            if ($existingPayment) {
+                return $existingPayment;
+            }
 
-        $requestRecurring = $this->driver->payment_hash->data->request_recurring_token ?? false;
-        $isRecurringToken = $purchase['purchase']['is_recurring_token'] ?? $purchase['is_recurring_token'] ?? false;
-        if ($requestRecurring && $isRecurringToken && $purchaseId !== '') {
-            $this->storeRecurringToken($purchaseId, $purchase);
-        }
+            $data = [
+                'gateway_type_id' => GatewayType::HOSTED_PAGE,
+                'amount' => $amount,
+                'payment_type' => PaymentType::HOSTED_PAGE,
+                'transaction_reference' => (string) $purchaseId,
+                'idempotency_key' => substr((string) $purchaseId . '_' . $this->driver->payment_hash->hash, 0, 64),
+            ];
 
-        SystemLogger::dispatch(
-            ['response' => $purchaseId, 'data' => $data],
-            SystemLog::CATEGORY_GATEWAY_RESPONSE,
-            SystemLog::EVENT_GATEWAY_SUCCESS,
-            SystemLog::TYPE_CHIPINASIA,
-            $this->driver->client,
-            $this->driver->client->company,
-        );
+            $payment = $this->driver->createPayment($data, Payment::STATUS_COMPLETED);
 
-        return $payment;
+            $requestRecurring = $this->driver->payment_hash->data->request_recurring_token ?? false;
+            $isRecurringToken = $purchase['purchase']['is_recurring_token'] ?? $purchase['is_recurring_token'] ?? false;
+            if ($requestRecurring && $isRecurringToken && $purchaseId !== '') {
+                $this->storeRecurringToken($purchaseId, $purchase);
+            }
+
+            SystemLogger::dispatch(
+                ['response' => $purchaseId, 'data' => $data],
+                SystemLog::CATEGORY_GATEWAY_RESPONSE,
+                SystemLog::EVENT_GATEWAY_SUCCESS,
+                SystemLog::TYPE_CHIPINASIA,
+                $this->driver->client,
+                $this->driver->client->company,
+            );
+
+            return $payment;
+        });
     }
 
     /**
