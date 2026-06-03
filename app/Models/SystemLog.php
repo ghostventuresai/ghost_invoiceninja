@@ -173,7 +173,7 @@ class SystemLog extends Model
 
     public const TYPE_POWERBOARD = 327;
 
-    public const TYPE_LAWPAY = 328;
+    public const TYPE_HELCIM = 328;
 
     public const TYPE_PAYWARE = 329;
 
@@ -345,6 +345,8 @@ class SystemLog extends Model
                 return "Payfast";
             case self::TYPE_FORTE:
                 return "Forte";
+            case self::TYPE_HELCIM:
+                return "Helcim";
             default:
                 return 'undefined';
         }
